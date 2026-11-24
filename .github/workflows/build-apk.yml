@@ -2,15 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-      - master
-    tags:
-      - "v*"
   pull_request:
-    branches:
-      - main
-      - master
   workflow_dispatch:
 
 permissions:
@@ -69,20 +61,19 @@ jobs:
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon
 
-      - name: Decode Release Keystore (optional)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
-        run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
-          echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
-          echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> "$GITHUB_ENV"
-
       - name: Build Signed Release APK (optional)
-        if: env.HAS_RELEASE_KEYSTORE == 'true'
         env:
-          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="$GITHUB_WORKSPACE/my-upload-key.jks"
+            gradle :app:assembleRelease --no-daemon
+          else
+            echo "Release signing secrets not configured; skipping release APK."
+          fi
 
       - name: Prepare APK artifacts
         run: |
