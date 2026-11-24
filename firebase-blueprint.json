@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "preferredModel": { "type": "string", "description": "Default Gemini model ID." },
+        "defaultTemperature": { "type": "number", "description": "Default generation temperature (0.0 to 1.5)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "preferredModel", "defaultTemperature", "createdAt", "updatedAt"]
+    },
+    "WritingStyle": {
+      "title": "WritingStyle",
+      "description": "Configured or custom Egyptian Arabic writing personality.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "name": { "type": "string", "description": "Style display title in Arabic." },
+        "description": { "type": "string", "description": "Short summary of tone and dialect." },
+        "systemInstruction": { "type": "string", "description": "Prompt instruction for the AI model." },
+        "temperature": { "type": "number", "description": "Recommended temperature." },
+        "customStyle": { "type": "boolean", "description": "True if user-created custom style." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "systemInstruction", "temperature", "customStyle", "createdAt", "updatedAt"]
+    },
+    "DictionaryEntry": {
+      "title": "DictionaryEntry",
+      "description": "Egyptian Language Core vocabulary or expression entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "term": { "type": "string", "description": "Original Egyptian Arabic word or phrase." },
+        "normalizedTerm": { "type": "string", "description": "Normalized Arabic search key." },
+        "category": { "type": "string", "description": "Category key (vocabulary, expression, slang, etc.)." },
+        "meaning": { "type": "string", "description": "Explanation or usage context." },
+        "example": { "type": "string", "description": "Example Egyptian Arabic sentence." },
+        "region": { "type": "string", "description": "Regional dialect tag (Cairo, Alexandria, Upper Egypt, Delta)." },
+        "source": { "type": "string", "description": "Origin (core, gboard_tsv, csv, json, txt, manual)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "term", "normalizedTerm", "category", "meaning", "example", "region", "source", "createdAt", "updatedAt"]
+    },
+    "GenerationJob": {
+      "title": "GenerationJob",
+      "description": "Cloud-synced metadata and progress for a bulk or studio generation job.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "title": { "type": "string", "description": "Job title." },
+        "prompt": { "type": "string", "description": "Topic or creative prompt." },
+        "modeId": { "type": "string", "description": "Writing mode identifier." },
+        "modeName": { "type": "string", "description": "Writing mode Arabic title." },
+        "targetLines": { "type": "integer", "description": "Requested total lines." },
+        "generatedLines": { "type": "integer", "description": "Confirmed generated unique lines." },
+        "duplicateSkipped": { "type": "integer", "description": "Skipped duplicate lines count." },
+        "fileCount": { "type": "integer", "description": "Number of split output files." },
+        "outputFormat": { "type": "string", "enum": ["TXT", "JSON", "CSV"] },
+        "status": { "type": "string", "enum": ["QUEUED", "RUNNING", "PAUSED", "COMPLETED", "CANCELLED", "FAILED"] },
+        "modelName": { "type": "string", "description": "AI model used." },
+        "temperature": { "type": "number" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "prompt", "modeId", "modeName", "targetLines", "generatedLines", "duplicateSkipped", "fileCount", "outputFormat", "status", "modelName", "temperature", "createdAt", "updatedAt"]
+    },
+    "ApiUsageLog": {
+      "title": "ApiUsageLog",
+      "description": "Telemetry entry for AI API usage and rate-limit accounting.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "provider": { "type": "string" },
+        "modelName": { "type": "string" },
+        "promptTokensEst": { "type": "integer" },
+        "outputTokensEst": { "type": "integer" },
+        "linesGenerated": { "type": "integer" },
+        "succeeded": { "type": "boolean" },
+        "latencyMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "provider", "modelName", "promptTokensEst", "outputTokensEst", "linesGenerated", "succeeded", "latencyMs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile."
+    },
+    "/users/{userId}/writing_styles/{styleId}": {
+      "schema": { "$ref": "#/entities/WritingStyle" },
+      "description": "Custom and configured writing personalities."
+    },
+    "/users/{userId}/dictionary_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/DictionaryEntry" },
+      "description": "Synced Egyptian Language Core entries."
+    },
+    "/users/{userId}/generation_jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/GenerationJob" },
+      "description": "Bulk and studio generation job records."
+    },
+    "/users/{userId}/usage_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ApiUsageLog" },
+      "description": "AI API usage and cost-tracking logs."
+    }
+  }
+}

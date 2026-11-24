@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">AbDo AI Engine</string>
+    <string name="app_subtitle">منصة الذكاء الاصطناعي للكتابة بالعامية المصرية</string>
+    <string name="nav_overview">الرئيسية</string>
+    <string name="nav_studio">المولد</string>
+    <string name="nav_bulk">التوليد الضخم</string>
+    <string name="nav_language_core">قاعدة اللغة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="sign_in_google">تسجيل الدخول بحساب Google</string>
+    <string name="sign_out">تسجيل الخروج</string>
+</resources>

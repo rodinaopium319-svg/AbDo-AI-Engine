@@ -1,0 +1,6 @@
+{
+  "name": "AbDo AI Engine",
+  "description": "Specialized Egyptian Arabic Creative AI Engine, Bulk Text Generator (TXT/JSON/CSV), Egyptian Language Core Database, and Telegram Bot Controller.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
