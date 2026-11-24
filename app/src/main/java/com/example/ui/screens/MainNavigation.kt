@@ -1,11 +1,19 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Dashboard
@@ -17,7 +25,9 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -25,6 +35,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,10 +46,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -56,6 +70,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOutUser
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 
@@ -74,6 +89,79 @@ private enum class AppTab(
 
 @Composable
 fun AppRoot() {
+    val context = LocalContext.current
+    val isFirebaseInitialized = remember(context) {
+        try {
+            val appCtx = context.applicationContext
+            FirebaseApp.getApps(appCtx).isNotEmpty() || FirebaseApp.initializeApp(appCtx) != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    if (!isFirebaseInitialized) {
+        var useLocalWorkspace by remember { mutableStateOf(false) }
+        if (!useLocalWorkspace) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "AbDo AI Engine",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "هذه النسخة بُنيت بدون ملف إعدادات Firebase (google-services.json)، لذلك لن يعمل تسجيل دخول Google أو Gemini السحابي عبر Firebase.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "لتشغيل Firebase أضف GOOGLE_SERVICES_JSON في GitHub Secrets، أو تابع الآن بالوضع المحلي لاستخدام OpenAI / Ollama / الأدوات المحلية.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Button(
+                            onClick = { useLocalWorkspace = true },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("continue_local_workspace_button")
+                        ) {
+                            Text("المتابعة بالوضع المحلي (OpenAI / Ollama)")
+                        }
+                    }
+                }
+            }
+        } else {
+            AuthenticatedWorkspace(
+                userId = "local_offline",
+                userEmail = "وضع محلي (بدون Firebase)",
+                userDisplayName = "مستخدم محلي",
+                isFirebaseAvailable = false,
+                onExitLocalMode = { useLocalWorkspace = false }
+            )
+        }
+        return
+    }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
@@ -92,7 +180,8 @@ fun AppRoot() {
             AuthenticatedWorkspace(
                 userId = user.uid,
                 userEmail = user.email.orEmpty(),
-                userDisplayName = user.displayName.orEmpty()
+                userDisplayName = user.displayName.orEmpty(),
+                isFirebaseAvailable = true
             )
         }
     }
@@ -102,7 +191,9 @@ fun AppRoot() {
 private fun AuthenticatedWorkspace(
     userId: String,
     userEmail: String,
-    userDisplayName: String
+    userDisplayName: String,
+    isFirebaseAvailable: Boolean,
+    onExitLocalMode: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -289,7 +380,11 @@ private fun AuthenticatedWorkspace(
                             onTestAndSaveTelegram = viewModel::testAndSaveTelegramSettings,
                             onToggleTelegramPolling = viewModel::toggleTelegramPolling,
                             onSignOut = {
-                                signOutUser(credentialManager, scope)
+                                if (isFirebaseAvailable) {
+                                    signOutUser(credentialManager, scope)
+                                } else {
+                                    onExitLocalMode()
+                                }
                             }
                         )
                     }

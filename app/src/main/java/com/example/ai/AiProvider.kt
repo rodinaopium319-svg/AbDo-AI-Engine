@@ -3,6 +3,7 @@ package com.example.ai
 import com.example.data.prefs.AiProviderType
 import com.example.data.prefs.EngineSettings
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.HarmBlockThreshold
@@ -77,7 +78,22 @@ class FirebaseAiLogicProvider : AiProvider {
         )
     }
 
+    private fun requireFirebaseInitialized() {
+        val initialized = try {
+            FirebaseApp.getInstance()
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!initialized) {
+            throw IllegalStateException(
+                "خدمة Firebase AI Logic غير مهيأة في هذه النسخة (غياب google-services.json). اختر مزود OpenAI-Compatible أو Ollama من الإعدادات."
+            )
+        }
+    }
+
     override suspend fun generateText(request: AiGenerationRequest): String {
+        requireFirebaseInitialized()
         val model = Firebase.ai.generativeModel(
             modelName = request.modelName,
             generationConfig = generationConfig {
@@ -105,6 +121,7 @@ class FirebaseAiLogicProvider : AiProvider {
     }
 
     override fun generateTextStream(request: AiGenerationRequest): Flow<String> = flow {
+        requireFirebaseInitialized()
         val model = Firebase.ai.generativeModel(
             modelName = request.modelName,
             generationConfig = generationConfig {
@@ -142,6 +159,7 @@ class FirebaseAiLogicProvider : AiProvider {
         topP: Double,
         batchSize: Int
     ): List<String> {
+        requireFirebaseInitialized()
         val model = Firebase.ai.generativeModel(
             modelName = modelName,
             generationConfig = generationConfig {
